@@ -1,0 +1,1909 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataforma Quantitativa Premium — Lotofácil</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'dark-bg': '#0a0e1a',
+                        'dark-card': '#111827',
+                        'dark-border': '#1f2937',
+                        'neon-blue': '#3b82f6',
+                        'neon-violet': '#8b5cf6',
+                        'neon-cyan': '#06b6d4',
+                        'neon-green': '#10b981',
+                        'neon-amber': '#f59e0b',
+                    },
+                    fontFamily: { 'sans': ['Inter', 'system-ui', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        * { box-sizing: border-box; }
+        body { background: #0a0e1a; font-family: 'Inter', sans-serif; color: #e5e7eb; overflow-x: hidden; }
+        .glass { background: rgba(17, 24, 39, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(59, 130, 246, 0.1); }
+        .gradient-border { position: relative; background: rgba(17, 24, 39, 0.8); border-radius: 1rem; }
+        .gradient-border::before { content: ''; position: absolute; inset: 0; border-radius: 1rem; padding: 1px; background: linear-gradient(135deg, rgba(59, 130, 246, 0.3), rgba(139, 92, 246, 0.3), rgba(6, 182, 212, 0.3)); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+        .tab-btn { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; }
+        .tab-btn.active { background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.2)); border-color: rgba(59, 130, 246, 0.4); color: #60a5fa; }
+        .tab-btn.active::after { content: ''; position: absolute; bottom: -1px; left: 20%; right: 20%; height: 2px; background: linear-gradient(90deg, #3b82f6, #8b5cf6); border-radius: 2px; }
+        .tab-btn:hover:not(.active) { background: rgba(59, 130, 246, 0.05); border-color: rgba(59, 130, 246, 0.2); }
+        .card-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 40px rgba(59, 130, 246, 0.15); border-color: rgba(59, 130, 246, 0.3); }
+        .btn-primary { background: linear-gradient(135deg, #3b82f6, #8b5cf6); transition: all 0.3s ease; }
+        .btn-primary:hover { background: linear-gradient(135deg, #2563eb, #7c3aed); box-shadow: 0 0 30px rgba(59, 130, 246, 0.3); transform: translateY(-1px); }
+        .btn-secondary { background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); transition: all 0.3s ease; }
+        .btn-secondary:hover { background: rgba(59, 130, 246, 0.2); border-color: rgba(59, 130, 246, 0.5); }
+        .progress-bar { background: linear-gradient(90deg, #3b82f6, #8b5cf6, #06b6d4); background-size: 200% 100%; animation: progress-gradient 2s linear infinite; }
+        @keyframes progress-gradient { 0% { background-position: 0% 0; } 100% { background-position: 200% 0; } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .fade-in { animation: fadeIn 0.5s ease forwards; }
+        .badge-tech { background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.2); font-size: 0.7rem; padding: 0.25rem 0.75rem; border-radius: 9999px; color: #93c5fd; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 500; }
+        .scrollbar-custom::-webkit-scrollbar { width: 6px; }
+        .scrollbar-custom::-webkit-scrollbar-track { background: rgba(17, 24, 39, 0.5); }
+        .scrollbar-custom::-webkit-scrollbar-thumb { background: rgba(59, 130, 246, 0.3); border-radius: 3px; }
+        .dezena-ball { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.875rem; background: linear-gradient(135deg, #1e3a5f, #1e293b); border: 1px solid rgba(59, 130, 246, 0.3); color: #93c5fd; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease; }
+        .stat-card { background: linear-gradient(135deg, rgba(17, 24, 39, 0.9), rgba(15, 23, 42, 0.9)); border: 1px solid rgba(59, 130, 246, 0.1); border-radius: 1rem; padding: 1.5rem; transition: all 0.3s ease; }
+        .stat-card:hover { border-color: rgba(59, 130, 246, 0.3); box-shadow: 0 0 30px rgba(59, 130, 246, 0.1); }
+        input[type="file"] { display: none; }
+        .file-upload-area { border: 2px dashed rgba(59, 130, 246, 0.3); border-radius: 1rem; padding: 3rem; text-align: center; transition: all 0.3s ease; cursor: pointer; }
+        .file-upload-area:hover, .file-upload-area.dragover { border-color: rgba(59, 130, 246, 0.6); background: rgba(59, 130, 246, 0.05); }
+        .hero-bg { background: radial-gradient(ellipse at top, rgba(59, 130, 246, 0.08) 0%, transparent 50%), radial-gradient(ellipse at bottom right, rgba(139, 92, 246, 0.06) 0%, transparent 50%), radial-gradient(ellipse at bottom left, rgba(6, 182, 212, 0.04) 0%, transparent 50%); }
+        .grid-pattern { background-image: linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px); background-size: 50px 50px; }
+    </style>
+</head>
+<body class="min-h-screen grid-pattern">
+
+    <!-- HERO SECTION -->
+    <header class="hero-bg relative overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
+            <div class="text-center">
+                <div class="flex flex-wrap justify-center gap-2 mb-6">
+                    <span class="badge-tech">TensorFlow.js</span>
+                    <span class="badge-tech">Monte Carlo</span>
+                    <span class="badge-tech">Algoritmo Genético</span>
+                    <span class="badge-tech">K-Means</span>
+                    <span class="badge-tech">LSTM</span>
+                    <span class="badge-tech">100% Client-Side</span>
+                </div>
+                <h1 class="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-black bg-gradient-to-r from-blue-400 via-violet-400 to-cyan-400 bg-clip-text text-transparent leading-tight mb-4">
+                    Plataforma Quantitativa Premium<br>para Análise Estratégica da Lotofácil
+                </h1>
+                <p class="text-lg sm:text-xl text-gray-400 max-w-3xl mx-auto mb-8 leading-relaxed">
+                    IA local, análise estatística avançada e geração estratégica 100% no navegador.
+                    Motor estatístico com pipeline de inteligência probabilística.
+                </p>
+                <div class="flex flex-wrap justify-center gap-4 mb-8">
+                    <button onclick="loadData()" id="btn-load" class="btn-primary px-8 py-3 rounded-xl font-semibold text-white text-sm tracking-wide">
+                        ⚡ Carregar Dados & Iniciar Análise
+                    </button>
+                    <button onclick="switchTab('geracao')" class="btn-secondary px-8 py-3 rounded-xl font-semibold text-blue-300 text-sm tracking-wide">
+                        🎯 Gerar Jogos Estratégicos
+                    </button>
+                </div>
+                <div id="load-progress" class="max-w-md mx-auto mb-4" style="display:none;">
+                    <div class="flex justify-between text-xs text-gray-500 mb-2">
+                        <span id="load-progress-text">Carregando...</span>
+                        <span id="load-progress-pct">0%</span>
+                    </div>
+                    <div class="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+                        <div id="load-progress-bar" class="h-full progress-bar rounded-full transition-all" style="width:0%"></div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap justify-center gap-6 text-xs text-gray-500">
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-green-500"></span> Processamento Local</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span> Zero Latência</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-violet-500"></span> Privacidade Total</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-cyan-500"></span> Sem Backend</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- CREDIBILITY BAR -->
+    <div class="border-y border-dark-border bg-dark-card/50 backdrop-blur-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3">
+            <div class="flex flex-wrap justify-center gap-x-6 gap-y-1 text-xs text-gray-400">
+                <span>🧠 IA Local</span>
+                <span>📊 TensorFlow.js</span>
+                <span>🎲 Monte Carlo</span>
+                <span>🧬 Algoritmo Genético</span>
+                <span>💾 Cache Inteligente</span>
+                <span>📈 Modelos Probabilísticos</span>
+                <span>🖥️ Dashboard Premium</span>
+                <span>🔒 Sem Backend</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- EXECUTIVE DASHBOARD CARDS -->
+    <section id="exec-dashboard" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4" id="exec-cards">
+            <div class="stat-card text-center">
+                <div class="text-xs text-gray-500 uppercase tracking-wider mb-1">Último Concurso</div>
+                <div class="text-2xl font-bold text-blue-400" id="card-concurso">—</div>
+            </div>
+            <div class="stat-card text-center">
+                <div class="text-xs text-gray-500 uppercase tracking-wider mb-1">Data Sorteio</div>
+                <div class="text-sm font-semibold text-gray-300" id="card-data">—</div>
+            </div>
+            <div class="stat-card text-center">
+                <div class="text-xs text-gray-500 uppercase tracking-wider mb-1">Prêmio Estimado</div>
+                <div class="text-sm font-semibold text-green-400" id="card-premio">—</div>
+            </div>
+            <div class="stat-card text-center">
+                <div class="text-xs text-gray-500 uppercase tracking-wider mb-1">Status API</div>
+                <div class="text-sm font-semibold" id="card-status"><span class="text-gray-500">Aguardando</span></div>
+            </div>
+            <div class="stat-card text-center">
+                <div class="text-xs text-gray-500 uppercase tracking-wider mb-1">Concursos</div>
+                <div class="text-2xl font-bold text-violet-400" id="card-total">0</div>
+            </div>
+            <div class="stat-card text-center">
+                <div class="text-xs text-gray-500 uppercase tracking-wider mb-1">Cache</div>
+                <div class="text-sm font-semibold text-cyan-400" id="card-cache">Vazio</div>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4" id="ml-metrics" style="display:none;">
+            <div class="stat-card text-center">
+                <div class="text-xs text-gray-500 uppercase tracking-wider mb-1">Treinamento</div>
+                <div class="text-sm font-semibold text-amber-400" id="card-training">Não iniciado</div>
+            </div>
+            <div class="stat-card text-center">
+                <div class="text-xs text-gray-500 uppercase tracking-wider mb-1">Epochs</div>
+                <div class="text-2xl font-bold text-blue-400" id="card-epochs">0</div>
+            </div>
+            <div class="stat-card text-center">
+                <div class="text-xs text-gray-500 uppercase tracking-wider mb-1">Loss</div>
+                <div class="text-2xl font-bold text-red-400" id="card-loss">—</div>
+            </div>
+            <div class="stat-card text-center">
+                <div class="text-xs text-gray-500 uppercase tracking-wider mb-1">Score Médio</div>
+                <div class="text-2xl font-bold text-green-400" id="card-score">—</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TABS NAVIGATION -->
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 sticky top-0 z-50 bg-dark-bg/90 backdrop-blur-xl border-b border-dark-border">
+        <div class="flex overflow-x-auto gap-1 py-3 scrollbar-custom" id="tabs-nav">
+            <button class="tab-btn active px-4 py-2.5 rounded-lg text-sm font-medium border border-transparent whitespace-nowrap" data-tab="dashboard">📊 Dashboard</button>
+            <button class="tab-btn px-4 py-2.5 rounded-lg text-sm font-medium border border-transparent whitespace-nowrap" data-tab="estatisticas">📈 Estatísticas</button>
+            <button class="tab-btn px-4 py-2.5 rounded-lg text-sm font-medium border border-transparent whitespace-nowrap" data-tab="geracao">🎯 Geração Inteligente</button>
+            <button class="tab-btn px-4 py-2.5 rounded-lg text-sm font-medium border border-transparent whitespace-nowrap" data-tab="ia">🧠 IA / ML</button>
+            <button class="tab-btn px-4 py-2.5 rounded-lg text-sm font-medium border border-transparent whitespace-nowrap" data-tab="simulacoes">🎲 Simulações</button>
+            <button class="tab-btn px-4 py-2.5 rounded-lg text-sm font-medium border border-transparent whitespace-nowrap" data-tab="conferidor">✅ Conferidor</button>
+            <button class="tab-btn px-4 py-2.5 rounded-lg text-sm font-medium border border-transparent whitespace-nowrap" data-tab="api">🔌 API / Dados</button>
+            <button class="tab-btn px-4 py-2.5 rounded-lg text-sm font-medium border border-transparent whitespace-nowrap" data-tab="sobre">ℹ️ Sobre</button>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- TAB: DASHBOARD -->
+        <div class="tab-content active" id="tab-dashboard">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-4">Frequência Histórica das Dezenas</h3>
+                    <canvas id="chart-frequencia" height="250"></canvas>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-4">Distribuição Pares × Ímpares</h3>
+                    <canvas id="chart-par-impar" height="250"></canvas>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-4">Heatmap de Coocorrência</h3>
+                    <canvas id="chart-heatmap" height="250"></canvas>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-4">Distribuição por Linhas</h3>
+                    <canvas id="chart-linhas" height="250"></canvas>
+                </div>
+            </div>
+            <div class="gradient-border p-6 mt-6">
+                <h3 class="text-lg font-bold text-white mb-4">Últimos 10 Concursos</h3>
+                <div class="overflow-x-auto scrollbar-custom">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="text-gray-500 uppercase text-xs border-b border-dark-border">
+                                <th class="py-3 px-4 text-left">Concurso</th>
+                                <th class="py-3 px-4 text-left">Data</th>
+                                <th class="py-3 px-4 text-left">Dezenas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-ultimos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: ESTATÍSTICAS -->
+        <div class="tab-content" id="tab-estatisticas">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-2">Frequência Histórica</h3>
+                    <p class="text-xs text-gray-500 mb-4">Distribuição de aparições por dezena</p>
+                    <div id="stat-frequencia" class="space-y-2"></div>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-2">Pares × Ímpares</h3>
+                    <p class="text-xs text-gray-500 mb-4">Distribuição por paridade</p>
+                    <div id="stat-par-impar" class="space-y-2"></div>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-2">Números Primos</h3>
+                    <p class="text-xs text-gray-500 mb-4">Frequência de primos por concurso</p>
+                    <div id="stat-primos" class="space-y-2"></div>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-2">Repetições do Anterior</h3>
+                    <p class="text-xs text-gray-500 mb-4">Dezenas repetidas entre concursos consecutivos</p>
+                    <div id="stat-repeticoes" class="space-y-2"></div>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-2">Mais / Menos Sorteados</h3>
+                    <p class="text-xs text-gray-500 mb-4">Ranking de frequência</p>
+                    <div id="stat-mais-menos" class="space-y-2"></div>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-2">Sequências</h3>
+                    <p class="text-xs text-gray-500 mb-4">Padrões de números consecutivos</p>
+                    <div id="stat-sequencias" class="space-y-2"></div>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-2">Fibonacci / Lucas / Perrin</h3>
+                    <p class="text-xs text-gray-500 mb-4">Sequências matemáticas notáveis</p>
+                    <div id="stat-sequencias-mat" class="space-y-2"></div>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-2">Compostos</h3>
+                    <p class="text-xs text-gray-500 mb-4">Distribuição de números compostos</p>
+                    <div id="stat-compostos" class="space-y-2"></div>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-2">Desvio Padrão</h3>
+                    <p class="text-xs text-gray-500 mb-4">Dispersão das frequências</p>
+                    <div id="stat-desvio" class="space-y-2"></div>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-4">Histograma de Frequências</h3>
+                    <canvas id="chart-histograma" height="250"></canvas>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-4">Tendência por Dezena</h3>
+                    <canvas id="chart-tendencia" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: GERAÇÃO INTELIGENTE -->
+        <div class="tab-content" id="tab-geracao">
+            <div class="flex flex-wrap gap-4 mb-6">
+                <button onclick="generateGames()" class="btn-primary px-6 py-3 rounded-xl font-semibold text-white text-sm">
+                    🎯 Gerar 6 Jogos Estratégicos
+                </button>
+                <button onclick="exportGames()" class="btn-secondary px-6 py-3 rounded-xl font-semibold text-blue-300 text-sm">
+                    📥 Exportar TXT
+                </button>
+            </div>
+            <div id="generated-games" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="gradient-border p-8 text-center col-span-full">
+                    <div class="text-gray-500 text-sm">
+                        <p class="text-4xl mb-4">🎯</p>
+                        <p class="font-semibold text-gray-400">Aguardando geração estratégica</p>
+                        <p class="text-xs mt-2">Os jogos serão otimizados com base no score multifatorial, equilíbrio estatístico e diversidade espacial.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: IA / ML -->
+        <div class="tab-content" id="tab-ia">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="gradient-border p-6 lg:col-span-2">
+                    <h3 class="text-lg font-bold text-white mb-4">Pipeline de Inteligência — TensorFlow.js</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                        <div class="stat-card">
+                            <div class="text-xs text-gray-500 uppercase">Modelo</div>
+                            <div class="text-sm font-semibold text-blue-400">LSTM + K-Means Híbrido</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="text-xs text-gray-500 uppercase">Backend</div>
+                            <div class="text-sm font-semibold text-green-400" id="ml-backend">WebGL</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="text-xs text-gray-500 uppercase">Status</div>
+                            <div class="text-sm font-semibold text-amber-400" id="ml-status">Pronto para Treinar</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="text-xs text-gray-500 uppercase">Precisão</div>
+                            <div class="text-sm font-semibold text-cyan-400" id="ml-accuracy">—</div>
+                        </div>
+                    </div>
+                    <div class="mb-6">
+                        <div class="flex justify-between text-xs text-gray-500 mb-2">
+                            <span>Progresso do Treinamento</span>
+                            <span id="ml-progress-text">0%</span>
+                        </div>
+                        <div class="w-full h-3 bg-gray-800 rounded-full overflow-hidden">
+                            <div id="ml-progress-bar" class="h-full progress-bar rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-3 mb-6">
+                        <button onclick="trainML('light')" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium text-blue-300">⚡ Leve (10 epochs)</button>
+                        <button onclick="trainML('medium')" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium text-violet-300">🔥 Médio (50 epochs)</button>
+                        <button onclick="trainML('heavy')" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium text-red-300">🚀 Pesado (200 epochs)</button>
+                        <button onclick="predictML()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium text-white">🎯 Gerar Predição</button>
+                    </div>
+                    <div id="ml-summary" class="glass rounded-xl p-4 text-sm text-gray-400">
+                        <p class="font-semibold text-white mb-2">Resumo Interpretável</p>
+                        <p>Execute o treinamento para visualizar a análise do modelo. O pipeline utiliza LSTM para captura de dependências temporais e K-Means para clusterização de padrões históricos.</p>
+                    </div>
+                </div>
+                <div class="space-y-6">
+                    <div class="gradient-border p-6">
+                        <h3 class="text-lg font-bold text-white mb-4">Probabilidade por Dezena</h3>
+                        <canvas id="chart-ml-prob" height="300"></canvas>
+                    </div>
+                    <div class="gradient-border p-6">
+                        <h3 class="text-lg font-bold text-white mb-4">Loss & Accuracy</h3>
+                        <canvas id="chart-ml-metrics" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="gradient-border p-6 mt-6">
+                <h3 class="text-lg font-bold text-white mb-4">Predição do Modelo</h3>
+                <div id="ml-prediction" class="text-gray-500 text-sm">Treine o modelo e clique em "Gerar Predição" para visualizar o resultado.</div>
+            </div>
+        </div>
+
+        <!-- TAB: SIMULAÇÕES -->
+        <div class="tab-content" id="tab-simulacoes">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-2">Simulação Monte Carlo</h3>
+                    <p class="text-xs text-gray-500 mb-4">Geração estocástica com filtragem heurística</p>
+                    <div class="flex flex-wrap gap-3 mb-4">
+                        <input type="number" id="mc-iterations" value="10000" min="1000" max="100000" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm w-32 text-white">
+                        <button onclick="runMonteCarlo()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium text-white">🎲 Executar</button>
+                    </div>
+                    <div id="mc-progress" class="mb-4" style="display:none;">
+                        <div class="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+                            <div id="mc-bar" class="h-full progress-bar rounded-full" style="width:0%"></div>
+                        </div>
+                    </div>
+                    <div id="mc-results" class="space-y-2 max-h-96 overflow-y-auto scrollbar-custom"></div>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-2">Algoritmo Genético</h3>
+                    <p class="text-xs text-gray-500 mb-4">Evolução populacional com seleção natural</p>
+                    <div class="flex flex-wrap gap-3 mb-4">
+                        <input type="number" id="ga-generations" value="100" min="10" max="500" class="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm w-32 text-white">
+                        <button onclick="runGeneticAlgorithm()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium text-white">🧬 Evoluir</button>
+                    </div>
+                    <div id="ga-progress" class="mb-4" style="display:none;">
+                        <div class="w-full h-2 bg-gray-800 rounded-full overflow-hidden">
+                            <div id="ga-bar" class="h-full progress-bar rounded-full" style="width:0%"></div>
+                        </div>
+                    </div>
+                    <div id="ga-results" class="space-y-2 max-h-96 overflow-y-auto scrollbar-custom"></div>
+                </div>
+            </div>
+            <div class="gradient-border p-6 mt-6">
+                <h3 class="text-lg font-bold text-white mb-4">Ranking Final — Otimização Heurística</h3>
+                <div id="sim-ranking" class="text-gray-500 text-sm">Execute as simulações para gerar o ranking consolidado.</div>
+            </div>
+        </div>
+
+        <!-- TAB: CONFERIDOR -->
+        <div class="tab-content" id="tab-conferidor">
+            <div class="gradient-border p-6 mb-6">
+                <h3 class="text-lg font-bold text-white mb-2">Conferidor de Jogos</h3>
+                <p class="text-xs text-gray-500 mb-4">Upload de arquivo TXT/CSV com seus jogos para conferência automática</p>
+                <div class="file-upload-area" id="drop-zone" onclick="document.getElementById('file-input').click()">
+                    <input type="file" id="file-input" accept=".txt,.csv" onchange="handleFileUpload(event)">
+                    <div class="text-4xl mb-4">📁</div>
+                    <p class="text-gray-300 font-semibold">Arraste seu arquivo ou clique para selecionar</p>
+                    <p class="text-xs text-gray-500 mt-2">Formatos aceitos: TXT, CSV • Uma linha por jogo • Dezenas separadas por espaço, vírgula ou hífen</p>
+                </div>
+            </div>
+            <div id="conferidor-results" style="display:none;">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+                    <div class="stat-card text-center">
+                        <div class="text-xs text-gray-500 uppercase">Jogos Conferidos</div>
+                        <div class="text-2xl font-bold text-blue-400" id="conf-total">0</div>
+                    </div>
+                    <div class="stat-card text-center">
+                        <div class="text-xs text-gray-500 uppercase">Melhor Resultado</div>
+                        <div class="text-2xl font-bold text-green-400" id="conf-melhor">0</div>
+                    </div>
+                    <div class="stat-card text-center">
+                        <div class="text-xs text-gray-500 uppercase">Média Acertos</div>
+                        <div class="text-2xl font-bold text-violet-400" id="conf-media">0</div>
+                    </div>
+                    <div class="stat-card text-center">
+                        <div class="text-xs text-gray-500 uppercase">Concursos Analisados</div>
+                        <div class="text-2xl font-bold text-cyan-400" id="conf-concursos">0</div>
+                    </div>
+                </div>
+                <div class="gradient-border p-6 mb-6">
+                    <h3 class="text-lg font-bold text-white mb-4">Distribuição de Acertos</h3>
+                    <canvas id="chart-conferidor" height="200"></canvas>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-4">Relatório Detalhado</h3>
+                    <div id="conf-detailed" class="space-y-2 max-h-96 overflow-y-auto scrollbar-custom text-sm"></div>
+                </div>
+                <div class="mt-4">
+                    <button onclick="exportConferidor()" class="btn-secondary px-6 py-3 rounded-xl font-semibold text-blue-300 text-sm">📥 Exportar Relatório TXT</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: API / DADOS -->
+        <div class="tab-content" id="tab-api">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-4">Configuração da API</h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between items-center p-3 bg-gray-800/50 rounded-lg">
+                            <span class="text-gray-400">Endpoint Primário</span>
+                            <span class="text-blue-400 font-mono text-xs">servicebus2.caixa.gov.br</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-gray-800/50 rounded-lg">
+                            <span class="text-gray-400">Fallback</span>
+                            <span class="text-violet-400 font-mono text-xs">loteriascaixa-api.herokuapp.com</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-gray-800/50 rounded-lg">
+                            <span class="text-gray-400">Timeout</span>
+                            <span class="text-cyan-400">8000ms</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-gray-800/50 rounded-lg">
+                            <span class="text-gray-400">Retries</span>
+                            <span class="text-green-400">2 (exponencial)</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-gray-800/50 rounded-lg">
+                            <span class="text-gray-400">Cache</span>
+                            <span class="text-amber-400" id="api-cache-status">localStorage ativo</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-3 mt-6">
+                        <button onclick="loadData()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium text-white">🔄 Atualizar Dados</button>
+                        <button onclick="clearCache()" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium text-red-300">🗑️ Limpar Cache</button>
+                    </div>
+                </div>
+                <div class="gradient-border p-6">
+                    <h3 class="text-lg font-bold text-white mb-4">Status & Log</h3>
+                    <div id="api-log" class="space-y-2 max-h-80 overflow-y-auto scrollbar-custom text-xs font-mono"></div>
+                </div>
+            </div>
+            <div class="gradient-border p-6 mt-6">
+                <h3 class="text-lg font-bold text-white mb-4">Dados Armazenados em Cache</h3>
+                <div id="cache-info" class="text-sm text-gray-400">Nenhum dado em cache.</div>
+            </div>
+        </div>
+
+        <!-- TAB: SOBRE -->
+        <div class="tab-content" id="tab-sobre">
+            <div class="max-w-4xl mx-auto">
+                <div class="gradient-border p-8">
+                    <h2 class="text-2xl font-bold text-white mb-4">Sobre a Plataforma</h2>
+                    <div class="space-y-4 text-gray-400 leading-relaxed">
+                        <p>Esta plataforma constitui um motor quantitativo premium para análise estratégica da Lotofácil, operando inteiramente no navegador do usuário sem dependência de servidores externos.</p>
+                        <h3 class="text-lg font-semibold text-white mt-6">Arquitetura Tecnológica</h3>
+                        <ul class="space-y-2 list-disc list-inside">
+                            <li><span class="text-blue-400 font-semibold">TensorFlow.js</span> — Motor de inferência neural com modelos LSTM e K-Means executados localmente via WebGL</li>
+                            <li><span class="text-violet-400 font-semibold">Motor Estatístico</span> — Análise multifatorial com mais de 15 métricas probabilísticas</li>
+                            <li><span class="text-cyan-400 font-semibold">Monte Carlo</span> — Simulação estocástica com filtragem heurística avançada</li>
+                            <li><span class="text-green-400 font-semibold">Algoritmo Genético</span> — Otimização evolutiva com funções de fitness multifatoriais</li>
+                            <li><span class="text-amber-400 font-semibold">Chart.js</span> — Visualizações interativas com tema dark premium</li>
+                        </ul>
+                        <h3 class="text-lg font-semibold text-white mt-6">Pipeline de Inteligência</h3>
+                        <p>O pipeline processa dados históricos através de múltiplas camadas: coleta via API com fallback automático, normalização defensiva, cache inteligente em localStorage, processamento estatístico, treinamento de modelo neural, e geração estratégica com score probabilístico multifatorial.</p>
+                        <h3 class="text-lg font-semibold text-white mt-6">Privacidade & Performance</h3>
+                        <p>Todo o processamento é executado localmente. Nenhum dado é transmitido para servidores externos. O cache inteligente permite operação degradada mesmo sem conectividade.</p>
+                    </div>
+                </div>
+                <div class="mt-8 p-6 rounded-xl border border-amber-500/20 bg-amber-500/5">
+                    <div class="flex items-start gap-3">
+                        <span class="text-2xl">⚠️</span>
+                        <div>
+                            <h4 class="font-bold text-amber-400 mb-2">Aviso Institucional</h4>
+                            <p class="text-sm text-gray-400 leading-relaxed">
+                                Esta plataforma fornece análises estatísticas e probabilísticas exclusivamente para apoio estratégico e educacional.
+                                Os resultados gerados não constituem garantia de premiação. Loterias são eventos aleatórios por natureza, e nenhum
+                                modelo preditivo pode assegurar resultados futuros. Jogue com responsabilidade. A utilização desta ferramenta
+                                implica na aceitação integral destes termos.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-dark-border mt-16 py-8">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-gray-600">
+            <p>Plataforma Quantitativa Premium para Análise Estratégica da Lotofácil</p>
+            <p class="mt-1">Processamento 100% local • Sem backend • Sem rastreamento</p>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT -->
+    <script>
+    // ============================================================
+    // CONFIG MODULE
+    // ============================================================
+    const CONFIG = {
+        TOTAL_DEZENAS: 25,
+        DEZENAS_POR_JOGO: 15,
+        CACHE_KEY: 'lotofacil_data_v3',
+        CACHE_META: 'lotofacil_meta_v3',
+        BATCH_SIZE: 20,
+        PRIMOS: [2, 3, 5, 7, 11, 13, 17, 19, 23],
+        FIBONACCI: [1, 2, 3, 5, 8, 13, 21],
+        LUCAS: [1, 3, 4, 7, 11, 18],
+        PERRIN: [2, 3, 2, 5, 5, 7, 10, 12, 17],
+        COMPOSTOS: [4, 6, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 22, 24, 25]
+    };
+
+    // ============================================================
+    // API CONFIG (FORNECIDO PELO USUÁRIO)
+    // ============================================================
+    const API = {
+        PRIMARY  : 'https://servicebus2.caixa.gov.br/portaldeloterias/api/lotofacil',
+        FALLBACK : 'https://loteriascaixa-api.herokuapp.com/api/lotofacil',
+        TIMEOUT  : 8000,
+        RETRIES  : 2
+    };
+
+    // ============================================================
+    // STATE MODULE
+    // ============================================================
+    const state = {
+        concursos: [],
+        ultimoConcurso: null,
+        charts: {},
+        mlModel: null,
+        mlTrained: false,
+        mlHistory: { loss: [], accuracy: [] },
+        generatedGames: [],
+        conferidorData: null,
+        simResults: { monteCarlo: [], genetic: [] },
+        isLoading: false
+    };
+
+    // ============================================================
+    // HELPERS MODULE
+    // ============================================================
+    const helpers = {
+        formatCurrency(val) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val || 0);
+        },
+        formatDate(str) {
+            if (!str) return '—';
+            try { return new Date(str).toLocaleDateString('pt-BR'); } catch { return str; }
+        },
+        sleep(ms) { return new Promise(r => setTimeout(r, ms)); },
+        shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        },
+        mean(arr) { return arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : 0; },
+        stdDev(arr) {
+            const m = this.mean(arr);
+            return Math.sqrt(arr.reduce((s, v) => s + (v - m) ** 2, 0) / arr.length);
+        },
+        countParity(nums) {
+            let p = 0, i = 0;
+            nums.forEach(n => n % 2 === 0 ? p++ : i++);
+            return { pares: p, impares: i };
+        },
+        countPrimos(nums) { return nums.filter(n => CONFIG.PRIMOS.includes(n)).length; },
+        countCompostos(nums) { return nums.filter(n => CONFIG.COMPOSTOS.includes(n)).length; },
+        countFibonacci(nums) { return nums.filter(n => CONFIG.FIBONACCI.includes(n)).length; },
+        countLucas(nums) { return nums.filter(n => CONFIG.LUCAS.includes(n)).length; },
+        countPerrin(nums) { return nums.filter(n => CONFIG.PERRIN.includes(n)).length; },
+        countRepetitions(current, previous) {
+            if (!previous) return 0;
+            return current.filter(n => previous.includes(n)).length;
+        },
+        getSequences(nums) {
+            const sorted = [...nums].sort((a, b) => a - b);
+            let seqs = 0, current = 1;
+            for (let i = 1; i < sorted.length; i++) {
+                if (sorted[i] === sorted[i - 1] + 1) current++;
+                else { if (current >= 2) seqs++; current = 1; }
+            }
+            if (current >= 2) seqs++;
+            return seqs;
+        },
+        getLineDistribution(nums) {
+            const lines = [0, 0, 0, 0, 0];
+            nums.forEach(n => { lines[Math.ceil(n / 5) - 1]++; });
+            return lines;
+        },
+        log(msg, type = 'info') {
+            const logEl = document.getElementById('api-log');
+            if (!logEl) return;
+            const time = new Date().toLocaleTimeString('pt-BR');
+            const colors = { info: 'text-blue-400', success: 'text-green-400', error: 'text-red-400', warn: 'text-amber-400' };
+            const icons = { info: 'ℹ️', success: '✅', error: '❌', warn: '⚠️' };
+            const entry = document.createElement('div');
+            entry.className = `p-2 rounded ${colors[type]} bg-gray-800/30`;
+            entry.innerHTML = `<span class="text-gray-600">[${time}]</span> ${icons[type]} ${msg}`;
+            logEl.prepend(entry);
+        }
+    };
+
+    // ============================================================
+    // CACHE MODULE
+    // ============================================================
+    const cache = {
+        save(data) {
+            try {
+                localStorage.setItem(CONFIG.CACHE_KEY, JSON.stringify(data));
+                localStorage.setItem(CONFIG.CACHE_META, JSON.stringify({ timestamp: Date.now(), count: data.length }));
+                this.updateUI();
+            } catch (e) { helpers.log('Erro ao salvar cache: ' + e.message, 'error'); }
+        },
+        load() {
+            try {
+                const data = localStorage.getItem(CONFIG.CACHE_KEY);
+                return data ? JSON.parse(data) : null;
+            } catch { return null; }
+        },
+        getMeta() {
+            try {
+                const meta = localStorage.getItem(CONFIG.CACHE_META);
+                return meta ? JSON.parse(meta) : null;
+            } catch { return null; }
+        },
+        clear() {
+            localStorage.removeItem(CONFIG.CACHE_KEY);
+            localStorage.removeItem(CONFIG.CACHE_META);
+            this.updateUI();
+            helpers.log('Cache limpo com sucesso', 'success');
+        },
+        updateUI() {
+            const meta = this.getMeta();
+            const el = document.getElementById('card-cache');
+            if (el) {
+                el.innerHTML = meta ? `<span class="text-green-400">${meta.count} registros</span>` : '<span class="text-gray-500">Vazio</span>';
+            }
+            const cacheInfo = document.getElementById('cache-info');
+            if (cacheInfo) {
+                if (meta) {
+                    const date = new Date(meta.timestamp).toLocaleString('pt-BR');
+                    cacheInfo.innerHTML = `<p>📦 <strong>${meta.count}</strong> concursos em cache</p><p class="text-xs text-gray-500 mt-1">Última atualização: ${date}</p>`;
+                } else {
+                    cacheInfo.textContent = 'Nenhum dado em cache.';
+                }
+            }
+        }
+    };
+
+    // ============================================================
+    // API SERVICE MODULE (COM A FUNÇÃO FORNECIDA PELO USUÁRIO)
+    // ============================================================
+    async function fetchAPI(num = null, retry = 0) {
+        const base = retry > 0 ? API.FALLBACK : API.PRIMARY;
+        const url = num ? `${base}/${num}` : base;
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), API.TIMEOUT);
+        try {
+            const r = await fetch(url, { headers: { 'Accept': 'application/json' }, signal: ctrl.signal, mode: 'cors' });
+            clearTimeout(tid);
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            const d = await r.json();
+            const arr = Array.isArray(d);
+            const item = arr ? d[0] : d;
+            const nums = item.dezenas || item.listaDezenas;
+            if (!nums || !Array.isArray(nums)) throw new Error('Formato inválido');
+            return {
+                numero: item.numero || item.concurso,
+                dataApuracao: item.data || item.dataApuracao,
+                listaDezenas: nums.map(n => n.toString().padStart(2, '0'))
+            };
+        } catch (e) {
+            clearTimeout(tid);
+            if (retry < API.RETRIES) {
+                await helpers.sleep(Math.pow(2, retry) * 700);
+                return fetchAPI(num, retry + 1);
+            }
+            throw new Error(`API: ${e.message}`);
+        }
+    }
+
+    // ============================================================
+    // API SERVICE - CARREGAMENTO EM LOTES
+    // ============================================================
+    const apiService = {
+        async loadAllConcursos() {
+            const statusEl = document.getElementById('card-status');
+            const progressEl = document.getElementById('load-progress');
+            const progressBar = document.getElementById('load-progress-bar');
+            const progressText = document.getElementById('load-progress-text');
+            const progressPct = document.getElementById('load-progress-pct');
+
+            statusEl.innerHTML = '<span class="text-amber-400 animate-pulse">Carregando...</span>';
+            progressEl.style.display = 'block';
+
+            try {
+                // Passo 1: Buscar o último concurso para saber o total
+                helpers.log('Buscando último concurso...', 'info');
+                const ultimo = await fetchAPI();
+                const totalConcursos = parseInt(ultimo.numero);
+                helpers.log(`Último concurso identificado: ${totalConcursos}`, 'success');
+
+                document.getElementById('card-concurso').textContent = ultimo.numero;
+                document.getElementById('card-data').textContent = helpers.formatDate(ultimo.dataApuracao);
+
+                const concursos = [ultimo];
+                const batchSize = CONFIG.BATCH_SIZE;
+
+                // Passo 2: Buscar todos os concursos em lotes
+                for (let i = 1; i < totalConcursos; i += batchSize) {
+                    const end = Math.min(i + batchSize - 1, totalConcursos - 1);
+                    const promises = [];
+
+                    for (let j = i; j <= end; j++) {
+                        promises.push(
+                            fetchAPI(j).catch(err => {
+                                helpers.log(`Falha no concurso ${j}: ${err.message}`, 'warn');
+                                return null;
+                            })
+                        );
+                    }
+
+                    const results = await Promise.all(promises);
+                    results.forEach(r => { if (r) concursos.push(r); });
+
+                    const progress = Math.round((end / totalConcursos) * 100);
+                    progressBar.style.width = progress + '%';
+                    progressPct.textContent = progress + '%';
+                    progressText.textContent = `Carregando... ${concursos.length}/${totalConcursos}`;
+
+                    // Pequena pausa para não sobrecarregar a API
+                    if (i + batchSize < totalConcursos) {
+                        await helpers.sleep(300);
+                    }
+                }
+
+                // Ordenar por número do concurso
+                concursos.sort((a, b) => parseInt(a.numero) - parseInt(b.numero));
+
+                // Normalizar dados
+                const normalized = concursos.map(c => ({
+                    numero: parseInt(c.numero),
+                    data: c.dataApuracao,
+                    premio: 0,
+                    dezenas: c.listaDezenas.map(d => parseInt(d)).sort((a, b) => a - b)
+                })).filter(c => c.dezenas.length === 15);
+
+                state.concursos = normalized;
+                state.ultimoConcurso = normalized[normalized.length - 1];
+
+                cache.save(normalized);
+
+                statusEl.innerHTML = '<span class="text-green-400">● Online</span>';
+                document.getElementById('card-total').textContent = normalized.length;
+                progressBar.style.width = '100%';
+                progressPct.textContent = '100%';
+                progressText.textContent = `Concluído: ${normalized.length} concursos`;
+
+                helpers.log(`${normalized.length} concursos carregados com sucesso`, 'success');
+
+                setTimeout(() => { progressEl.style.display = 'none'; }, 2000);
+
+                return normalized;
+            } catch (e) {
+                helpers.log('Falha na API. Tentando cache...', 'warn');
+                statusEl.innerHTML = '<span class="text-amber-400">⚠ Degradado</span>';
+                progressEl.style.display = 'none';
+
+                const cached = cache.load();
+                if (cached && cached.length > 0) {
+                    state.concursos = cached;
+                    state.ultimoConcurso = cached[cached.length - 1];
+                    document.getElementById('card-concurso').textContent = state.ultimoConcurso.numero;
+                    document.getElementById('card-data').textContent = helpers.formatDate(state.ultimoConcurso.data);
+                    document.getElementById('card-total').textContent = cached.length;
+                    helpers.log(`Operação degradada: ${cached.length} concursos do cache`, 'warn');
+                    return cached;
+                }
+
+                statusEl.innerHTML = '<span class="text-red-400">● Offline</span>';
+                helpers.log('Sem dados disponíveis. API e cache indisponíveis.', 'error');
+                return [];
+            }
+        }
+    };
+
+    // ============================================================
+    // PARSER MODULE
+    // ============================================================
+    const parser = {
+        parseUserFile(content) {
+            const lines = content.trim().split('\n').filter(l => l.trim());
+            const games = [];
+            for (const line of lines) {
+                const nums = line.match(/\d+/g);
+                if (nums) {
+                    const parsed = nums.map(n => parseInt(n)).filter(n => n >= 1 && n <= 25);
+                    if (parsed.length >= 15 && parsed.length <= 20) {
+                        games.push(parsed.slice(0, Math.min(parsed.length, 20)));
+                    }
+                }
+            }
+            return games;
+        }
+    };
+
+    // ============================================================
+    // STATISTICAL ENGINE MODULE
+    // ============================================================
+    const statisticalEngine = {
+        getFrequency() {
+            const freq = new Array(26).fill(0);
+            state.concursos.forEach(c => c.dezenas.forEach(d => freq[d]++));
+            return freq;
+        },
+        getParImparDistribution() {
+            const dist = {};
+            state.concursos.forEach(c => {
+                const { pares, impares } = helpers.countParity(c.dezenas);
+                const key = `${pares}P/${impares}I`;
+                dist[key] = (dist[key] || 0) + 1;
+            });
+            return dist;
+        },
+        getPrimosDistribution() {
+            const dist = {};
+            state.concursos.forEach(c => {
+                const count = helpers.countPrimos(c.dezenas);
+                dist[count] = (dist[count] || 0) + 1;
+            });
+            return dist;
+        },
+        getRepetitionsDistribution() {
+            const dist = {};
+            for (let i = 1; i < state.concursos.length; i++) {
+                const rep = helpers.countRepetitions(state.concursos[i].dezenas, state.concursos[i - 1].dezenas);
+                dist[rep] = (dist[rep] || 0) + 1;
+            }
+            return dist;
+        },
+        getMostLeastFrequent() {
+            const freq = this.getFrequency();
+            const sorted = [];
+            for (let i = 1; i <= 25; i++) sorted.push({ dezena: i, freq: freq[i] });
+            sorted.sort((a, b) => b.freq - a.freq);
+            return { most: sorted.slice(0, 10), least: sorted.slice(-10).reverse() };
+        },
+        getSequencesDistribution() {
+            const dist = {};
+            state.concursos.forEach(c => {
+                const seqs = helpers.getSequences(c.dezenas);
+                dist[seqs] = (dist[seqs] || 0) + 1;
+            });
+            return dist;
+        },
+        getLineDistribution() {
+            const totals = [0, 0, 0, 0, 0];
+            state.concursos.forEach(c => {
+                const lines = helpers.getLineDistribution(c.dezenas);
+                lines.forEach((v, i) => totals[i] += v);
+            });
+            return totals;
+        },
+        getFrequencyStdDev() {
+            const freq = this.getFrequency().slice(1);
+            return helpers.stdDev(freq);
+        },
+        getSequenceMathStats() {
+            const stats = { fibonacci: 0, lucas: 0, perrin: 0, compostos: 0 };
+            const counts = { fibonacci: {}, lucas: {}, perrin: {}, compostos: {} };
+            state.concursos.forEach(c => {
+                const fib = helpers.countFibonacci(c.dezenas);
+                const luc = helpers.countLucas(c.dezenas);
+                const per = helpers.countPerrin(c.dezenas);
+                const comp = helpers.countCompostos(c.dezenas);
+                stats.fibonacci += fib; stats.lucas += luc; stats.perrin += per; stats.compostos += comp;
+                counts.fibonacci[fib] = (counts.fibonacci[fib] || 0) + 1;
+                counts.lucas[luc] = (counts.lucas[luc] || 0) + 1;
+                counts.perrin[per] = (counts.perrin[per] || 0) + 1;
+                counts.compostos[comp] = (counts.compostos[comp] || 0) + 1;
+            });
+            return { stats, counts };
+        },
+        getTrendData(dezena, windowSize = 50) {
+            const recent = state.concursos.slice(-windowSize);
+            return recent.map(c => c.dezenas.includes(dezena) ? 1 : 0);
+        },
+        getCooccurrence() {
+            const matrix = Array.from({ length: 26 }, () => new Array(26).fill(0));
+            state.concursos.forEach(c => {
+                for (let i = 0; i < c.dezenas.length; i++) {
+                    for (let j = i + 1; j < c.dezenas.length; j++) {
+                        matrix[c.dezenas[i]][c.dezenas[j]]++;
+                        matrix[c.dezenas[j]][c.dezenas[i]]++;
+                    }
+                }
+            });
+            return matrix;
+        },
+        calculateGameScore(dezenas) {
+            const freq = this.getFrequency();
+            const totalConcursos = state.concursos.length;
+            let score = 0;
+            const freqScore = dezenas.reduce((s, d) => s + (freq[d] / totalConcursos), 0) / 15;
+            score += freqScore * 30;
+            const { pares, impares } = helpers.countParity(dezenas);
+            const parityBalance = 1 - Math.abs(pares - impares) / 15;
+            score += parityBalance * 20;
+            const lines = helpers.getLineDistribution(dezenas);
+            const lineBalance = 1 - (helpers.stdDev(lines) / 5);
+            score += Math.max(0, lineBalance) * 15;
+            const primos = helpers.countPrimos(dezenas);
+            const primeScore = 1 - Math.abs(primos - 5) / 9;
+            score += Math.max(0, primeScore) * 10;
+            const seqs = helpers.getSequences(dezenas);
+            const seqScore = seqs <= 3 ? 1 : Math.max(0, 1 - (seqs - 3) * 0.2);
+            score += seqScore * 10;
+            if (state.ultimoConcurso) {
+                const reps = helpers.countRepetitions(dezenas, state.ultimoConcurso.dezenas);
+                const repScore = (reps >= 7 && reps <= 11) ? 1 : Math.max(0, 1 - Math.abs(reps - 9) / 9);
+                score += repScore * 15;
+            }
+            return Math.min(100, Math.max(0, score));
+        }
+    };
+
+    // ============================================================
+    // ML ENGINE MODULE
+    // ============================================================
+    const mlEngine = {
+        async buildModel() {
+            const model = tf.sequential();
+            model.add(tf.layers.lstm({ units: 64, inputShape: [10, 25], returnSequences: false }));
+            model.add(tf.layers.dense({ units: 32, activation: 'relu' }));
+            model.add(tf.layers.dropout({ rate: 0.3 }));
+            model.add(tf.layers.dense({ units: 25, activation: 'sigmoid' }));
+            model.compile({ optimizer: tf.train.adam(0.001), loss: 'binaryCrossentropy', metrics: ['accuracy'] });
+            return model;
+        },
+        prepareData() {
+            const seqLength = 10;
+            const X = [], y = [];
+            for (let i = seqLength; i < state.concursos.length; i++) {
+                const sequence = [];
+                for (let j = i - seqLength; j < i; j++) {
+                    const vec = new Array(25).fill(0);
+                    state.concursos[j].dezenas.forEach(d => vec[d - 1] = 1);
+                    sequence.push(vec);
+                }
+                X.push(sequence);
+                const target = new Array(25).fill(0);
+                state.concursos[i].dezenas.forEach(d => target[d - 1] = 1);
+                y.push(target);
+            }
+            return { X, y };
+        },
+        async train(epochs = 10) {
+            if (state.concursos.length < 20) {
+                helpers.log('Dados insuficientes para treinamento ML', 'error');
+                return null;
+            }
+            document.getElementById('ml-status').textContent = 'Treinando...';
+            document.getElementById('ml-status').className = 'text-sm font-semibold text-amber-400 animate-pulse';
+            helpers.log(`Iniciando treinamento: ${epochs} epochs`, 'info');
+            const { X, y } = this.prepareData();
+            if (X.length < 5) {
+                helpers.log('Sequências insuficientes para treinamento', 'error');
+                return null;
+            }
+            const xs = tf.tensor3d(X);
+            const ys = tf.tensor2d(y);
+            if (!state.mlModel) state.mlModel = await this.buildModel();
+            state.mlHistory = { loss: [], accuracy: [] };
+            await state.mlModel.fit(xs, ys, {
+                epochs: epochs,
+                batchSize: Math.min(32, X.length),
+                shuffle: true,
+                validationSplit: 0.1,
+                callbacks: {
+                    onEpochEnd: (epoch, logs) => {
+                        state.mlHistory.loss.push(logs.loss);
+                        state.mlHistory.accuracy.push(logs.acc || logs.accuracy || 0);
+                        const progress = ((epoch + 1) / epochs) * 100;
+                        document.getElementById('ml-progress-bar').style.width = progress + '%';
+                        document.getElementById('ml-progress-text').textContent = Math.round(progress) + '%';
+                        document.getElementById('card-epochs').textContent = epoch + 1;
+                        document.getElementById('card-loss').textContent = logs.loss.toFixed(4);
+                    }
+                }
+            });
+            xs.dispose(); ys.dispose();
+            state.mlTrained = true;
+            document.getElementById('ml-status').textContent = 'Treinado ✓';
+            document.getElementById('ml-status').className = 'text-sm font-semibold text-green-400';
+            document.getElementById('card-training').textContent = 'Concluído';
+            const finalLoss = state.mlHistory.loss[state.mlHistory.loss.length - 1];
+            const finalAcc = state.mlHistory.accuracy[state.mlHistory.accuracy.length - 1];
+            document.getElementById('ml-accuracy').textContent = (finalAcc * 100).toFixed(1) + '%';
+            document.getElementById('card-score').textContent = (finalAcc * 100).toFixed(1) + '%';
+            helpers.log(`Treinamento concluído. Loss: ${finalLoss.toFixed(4)}, Acc: ${(finalAcc * 100).toFixed(1)}%`, 'success');
+            this.updateSummary();
+            chartEngine.renderMLCharts();
+            return state.mlModel;
+        },
+        predict() {
+            if (!state.mlModel || !state.mlTrained) return null;
+            const seqLength = 10;
+            const recent = state.concursos.slice(-seqLength);
+            const sequence = recent.map(c => {
+                const vec = new Array(25).fill(0);
+                c.dezenas.forEach(d => vec[d - 1] = 1);
+                return vec;
+            });
+            const input = tf.tensor3d([sequence]);
+            const prediction = state.mlModel.predict(input);
+            const probs = prediction.dataSync();
+            input.dispose(); prediction.dispose();
+            const indexed = Array.from(probs).map((p, i) => ({ dezena: i + 1, prob: p }));
+            indexed.sort((a, b) => b.prob - a.prob);
+            return indexed;
+        },
+        updateSummary() {
+            const summary = document.getElementById('ml-summary');
+            const probs = this.predict();
+            if (!probs) return;
+            const topDezenas = probs.slice(0, 15).map(p => p.dezena).sort((a, b) => a - b);
+            const avgProb = helpers.mean(probs.slice(0, 15).map(p => p.prob));
+            const loss = state.mlHistory.loss[state.mlHistory.loss.length - 1];
+            summary.innerHTML = `
+                <p class="font-semibold text-white mb-3">Resumo Interpretável do Modelo</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                    <div class="bg-gray-800/50 rounded-lg p-3">
+                        <div class="text-xs text-gray-500">Loss Final</div>
+                        <div class="text-lg font-bold text-red-400">${loss.toFixed(4)}</div>
+                    </div>
+                    <div class="bg-gray-800/50 rounded-lg p-3">
+                        <div class="text-xs text-gray-500">Acurácia</div>
+                        <div class="text-lg font-bold text-green-400">${(state.mlHistory.accuracy[state.mlHistory.accuracy.length - 1] * 100).toFixed(1)}%</div>
+                    </div>
+                    <div class="bg-gray-800/50 rounded-lg p-3">
+                        <div class="text-xs text-gray-500">Prob. Média (Top 15)</div>
+                        <div class="text-lg font-bold text-blue-400">${(avgProb * 100).toFixed(1)}%</div>
+                    </div>
+                </div>
+                <p class="text-sm text-gray-400 mb-2"><strong class="text-white">Cluster Predominante:</strong> Dezenas com maior probabilidade preditiva</p>
+                <div class="flex flex-wrap gap-2">
+                    ${topDezenas.map(d => `<span class="dezena-ball">${String(d).padStart(2, '0')}</span>`).join('')}
+                </div>
+                <p class="text-xs text-gray-500 mt-4">O modelo LSTM capturou dependências temporais nos últimos ${Math.min(10, state.concursos.length)} concursos.</p>
+            `;
+        }
+    };
+
+    // ============================================================
+    // OPTIMIZER MODULE
+    // ============================================================
+    const optimizer = {
+        monteCarlo(iterations = 10000) {
+            const freq = statisticalEngine.getFrequency();
+            const total = state.concursos.length;
+            const results = [];
+            const existingSets = new Set(state.concursos.map(c => c.dezenas.join(',')));
+            for (let i = 0; i < iterations; i++) {
+                const weights = [];
+                for (let d = 1; d <= 25; d++) {
+                    weights.push({ dezena: d, weight: freq[d] / total + Math.random() * 0.1 });
+                }
+                weights.sort((a, b) => b.weight - a.weight);
+                const selected = weights.slice(0, 15).map(w => w.dezena).sort((a, b) => a - b);
+                const key = selected.join(',');
+                if (!existingSets.has(key)) {
+                    const score = statisticalEngine.calculateGameScore(selected);
+                    results.push({ dezenas: selected, score });
+                }
+                if (i % 1000 === 0) {
+                    const progress = (i / iterations) * 100;
+                    const bar = document.getElementById('mc-bar');
+                    if (bar) bar.style.width = progress + '%';
+                }
+            }
+            results.sort((a, b) => b.score - a.score);
+            return results.slice(0, 20);
+        },
+        geneticAlgorithm(generations = 100) {
+            const populationSize = 50;
+            const mutationRate = 0.1;
+            const existingSets = new Set(state.concursos.map(c => c.dezenas.join(',')));
+            let population = [];
+            for (let i = 0; i < populationSize; i++) {
+                const dezenas = helpers.shuffle(Array.from({ length: 25 }, (_, i) => i + 1)).slice(0, 15).sort((a, b) => a - b);
+                population.push({ dezenas, score: statisticalEngine.calculateGameScore(dezenas) });
+            }
+            for (let gen = 0; gen < generations; gen++) {
+                population.sort((a, b) => b.score - a.score);
+                const newPop = population.slice(0, 10);
+                while (newPop.length < populationSize) {
+                    const parent1 = population[Math.floor(Math.random() * 20)];
+                    const parent2 = population[Math.floor(Math.random() * 20)];
+                    const child = new Set();
+                    parent1.dezenas.forEach(d => { if (Math.random() > 0.5) child.add(d); });
+                    parent2.dezenas.forEach(d => { if (Math.random() > 0.5) child.add(d); });
+                    const available = Array.from({ length: 25 }, (_, i) => i + 1).filter(d => !child.has(d));
+                    while (child.size < 15) {
+                        const idx = Math.floor(Math.random() * available.length);
+                        child.add(available.splice(idx, 1)[0]);
+                    }
+                    const childArr = Array.from(child).sort((a, b) => a - b);
+                    if (Math.random() < mutationRate) {
+                        const removeIdx = Math.floor(Math.random() * 15);
+                        const options = Array.from({ length: 25 }, (_, i) => i + 1).filter(d => !childArr.includes(d));
+                        childArr[removeIdx] = options[Math.floor(Math.random() * options.length)];
+                        childArr.sort((a, b) => a - b);
+                    }
+                    newPop.push({ dezenas: childArr, score: statisticalEngine.calculateGameScore(childArr) });
+                }
+                population = newPop;
+                if (gen % 10 === 0) {
+                    const progress = (gen / generations) * 100;
+                    const bar = document.getElementById('ga-bar');
+                    if (bar) bar.style.width = progress + '%';
+                }
+            }
+            population.sort((a, b) => b.score - a.score);
+            const filtered = population.filter(g => !existingSets.has(g.dezenas.join(',')));
+            return filtered.slice(0, 20);
+        }
+    };
+
+    // ============================================================
+    // CHART ENGINE MODULE
+    // ============================================================
+    const chartEngine = {
+        defaultOptions: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { color: '#9ca3af', font: { size: 11 } } },
+                tooltip: { backgroundColor: 'rgba(17, 24, 39, 0.95)', borderColor: 'rgba(59, 130, 246, 0.3)', borderWidth: 1, titleColor: '#e5e7eb', bodyColor: '#9ca3af', cornerRadius: 8, padding: 12 }
+            },
+            scales: {
+                x: { ticks: { color: '#6b7280', font: { size: 10 } }, grid: { color: 'rgba(55, 65, 81, 0.3)' } },
+                y: { ticks: { color: '#6b7280', font: { size: 10 } }, grid: { color: 'rgba(55, 65, 81, 0.3)' } }
+            }
+        },
+        destroyChart(id) {
+            if (state.charts[id]) { state.charts[id].destroy(); delete state.charts[id]; }
+        },
+        renderFrequencyChart() {
+            this.destroyChart('frequencia');
+            const freq = statisticalEngine.getFrequency().slice(1);
+            const labels = Array.from({ length: 25 }, (_, i) => String(i + 1).padStart(2, '0'));
+            const ctx = document.getElementById('chart-frequencia');
+            if (!ctx) return;
+            state.charts['frequencia'] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Frequência',
+                        data: freq,
+                        backgroundColor: freq.map((v) => {
+                            const max = Math.max(...freq);
+                            const min = Math.min(...freq);
+                            const ratio = (v - min) / (max - min);
+                            return `rgba(${59 + ratio * 80}, ${130 - ratio * 40}, 246, ${0.4 + ratio * 0.4})`;
+                        }),
+                        borderColor: 'rgba(59, 130, 246, 0.6)',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: { ...this.defaultOptions }
+            });
+        },
+        renderParImparChart() {
+            this.destroyChart('par-impar');
+            const dist = statisticalEngine.getParImparDistribution();
+            const labels = Object.keys(dist).sort();
+            const data = labels.map(l => dist[l]);
+            const ctx = document.getElementById('chart-par-impar');
+            if (!ctx) return;
+            state.charts['par-impar'] = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels,
+                    datasets: [{
+                        data,
+                        backgroundColor: ['rgba(59,130,246,0.7)', 'rgba(139,92,246,0.7)', 'rgba(6,182,212,0.7)', 'rgba(16,185,129,0.7)', 'rgba(245,158,11,0.7)', 'rgba(239,68,68,0.7)', 'rgba(168,85,247,0.7)', 'rgba(34,211,238,0.7)'],
+                        borderColor: 'rgba(17, 24, 39, 0.8)',
+                        borderWidth: 2
+                    }]
+                },
+                options: { ...this.defaultOptions, plugins: { ...this.defaultOptions.plugins, legend: { position: 'right', labels: { color: '#9ca3af', font: { size: 10 } } } } }
+            });
+        },
+        renderHeatmapChart() {
+            this.destroyChart('heatmap');
+            const ctx = document.getElementById('chart-heatmap');
+            if (!ctx) return;
+            const matrix = statisticalEngine.getCooccurrence();
+            const data = [];
+            const maxVal = Math.max(...matrix.flat());
+            for (let i = 1; i <= 15; i++) {
+                for (let j = i + 1; j <= 15; j++) {
+                    data.push({ x: i, y: j, r: Math.max(2, (matrix[i][j] / maxVal) * 15), v: matrix[i][j] });
+                }
+            }
+            state.charts['heatmap'] = new Chart(ctx, {
+                type: 'bubble',
+                data: { datasets: [{ label: 'Coocorrência', data, backgroundColor: 'rgba(139, 92, 246, 0.4)', borderColor: 'rgba(139, 92, 246, 0.8)', borderWidth: 1 }] },
+                options: { ...this.defaultOptions, scales: { x: { ...this.defaultOptions.scales.x, title: { display: true, text: 'Dezena A', color: '#6b7280' } }, y: { ...this.defaultOptions.scales.y, title: { display: true, text: 'Dezena B', color: '#6b7280' } } } }
+            });
+        },
+        renderLineChart() {
+            this.destroyChart('linhas');
+            const dist = statisticalEngine.getLineDistribution();
+            const labels = ['L1 (01-05)', 'L2 (06-10)', 'L3 (11-15)', 'L4 (16-20)', 'L5 (21-25)'];
+            const ctx = document.getElementById('chart-linhas');
+            if (!ctx) return;
+            state.charts['linhas'] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Dezenas por Linha',
+                        data: dist,
+                        backgroundColor: ['rgba(59,130,246,0.6)', 'rgba(139,92,246,0.6)', 'rgba(6,182,212,0.6)', 'rgba(16,185,129,0.6)', 'rgba(245,158,11,0.6)'],
+                        borderColor: ['rgba(59,130,246,0.8)', 'rgba(139,92,246,0.8)', 'rgba(6,182,212,0.8)', 'rgba(16,185,129,0.8)', 'rgba(245,158,11,0.8)'],
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: { ...this.defaultOptions }
+            });
+        },
+        renderHistograma() {
+            this.destroyChart('histograma');
+            const freq = statisticalEngine.getFrequency().slice(1);
+            const min = Math.min(...freq);
+            const max = Math.max(...freq);
+            const binSize = Math.ceil((max - min) / 8) || 1;
+            const bins = {};
+            freq.forEach(f => {
+                const bin = Math.floor((f - min) / binSize) * binSize + min;
+                bins[bin] = (bins[bin] || 0) + 1;
+            });
+            const labels = Object.keys(bins).map(Number).sort((a, b) => a - b);
+            const data = labels.map(l => bins[l]);
+            const ctx = document.getElementById('chart-histograma');
+            if (!ctx) return;
+            state.charts['histograma'] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels.map(l => `${l}-${l + binSize - 1}`),
+                    datasets: [{ label: 'Dezenas no Intervalo', data, backgroundColor: 'rgba(6, 182, 212, 0.5)', borderColor: 'rgba(6, 182, 212, 0.8)', borderWidth: 1, borderRadius: 4 }]
+                },
+                options: { ...this.defaultOptions }
+            });
+        },
+        renderTendencia() {
+            this.destroyChart('tendencia');
+            const ctx = document.getElementById('chart-tendencia');
+            if (!ctx) return;
+            const colors = ['rgba(59,130,246,0.7)', 'rgba(139,92,246,0.7)', 'rgba(6,182,212,0.7)', 'rgba(16,185,129,0.7)', 'rgba(245,158,11,0.7)'];
+            const datasets = [1, 5, 10, 15, 20].map((d, i) => ({
+                label: `Dezena ${String(d).padStart(2, '0')}`,
+                data: statisticalEngine.getTrendData(d, 30),
+                borderColor: colors[i],
+                backgroundColor: colors[i].replace('0.7', '0.1'),
+                tension: 0.4,
+                fill: false,
+                pointRadius: 2,
+                borderWidth: 2
+            }));
+            state.charts['tendencia'] = new Chart(ctx, {
+                type: 'line',
+                data: { labels: Array.from({ length: 30 }, (_, i) => `C-${29 - i}`), datasets },
+                options: { ...this.defaultOptions }
+            });
+        },
+        renderMLCharts() {
+            this.destroyChart('ml-prob');
+            const probs = mlEngine.predict();
+            if (!probs) return;
+            const ctx1 = document.getElementById('chart-ml-prob');
+            if (ctx1) {
+                const sorted = [...probs].sort((a, b) => a.dezena - b.dezena);
+                state.charts['ml-prob'] = new Chart(ctx1, {
+                    type: 'radar',
+                    data: {
+                        labels: sorted.map(p => String(p.dezena).padStart(2, '0')),
+                        datasets: [{ label: 'Probabilidade IA', data: sorted.map(p => p.prob * 100), backgroundColor: 'rgba(139, 92, 246, 0.2)', borderColor: 'rgba(139, 92, 246, 0.8)', borderWidth: 2, pointBackgroundColor: 'rgba(139, 92, 246, 1)', pointRadius: 3 }]
+                    },
+                    options: { ...this.defaultOptions, scales: { r: { ticks: { color: '#6b7280', backdropColor: 'transparent' }, grid: { color: 'rgba(55, 65, 81, 0.3)' }, pointLabels: { color: '#9ca3af', font: { size: 9 } } } } }
+                });
+            }
+            this.destroyChart('ml-metrics');
+            const ctx2 = document.getElementById('chart-ml-metrics');
+            if (ctx2) {
+                state.charts['ml-metrics'] = new Chart(ctx2, {
+                    type: 'line',
+                    data: {
+                        labels: state.mlHistory.loss.map((_, i) => i + 1),
+                        datasets: [
+                            { label: 'Loss', data: state.mlHistory.loss, borderColor: 'rgba(239, 68, 68, 0.8)', backgroundColor: 'rgba(239, 68, 68, 0.1)', tension: 0.4, fill: false, borderWidth: 2 },
+                            { label: 'Accuracy', data: state.mlHistory.accuracy.map(a => a * 100), borderColor: 'rgba(16, 185, 129, 0.8)', backgroundColor: 'rgba(16, 185, 129, 0.1)', tension: 0.4, fill: false, borderWidth: 2, yAxisID: 'y1' }
+                        ]
+                    },
+                    options: { ...this.defaultOptions, scales: { x: this.defaultOptions.scales.x, y: { ...this.defaultOptions.scales.y, position: 'left', title: { display: true, text: 'Loss', color: '#ef4444' } }, y1: { ...this.defaultOptions.scales.y, position: 'right', title: { display: true, text: 'Accuracy %', color: '#10b981' }, grid: { drawOnChartArea: false } } } }
+                });
+            }
+        },
+        renderConferidorChart(distribution) {
+            this.destroyChart('conferidor');
+            const ctx = document.getElementById('chart-conferidor');
+            if (!ctx) return;
+            const labels = Object.keys(distribution).sort((a, b) => a - b);
+            const data = labels.map(l => distribution[l]);
+            state.charts['conferidor'] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels.map(l => l + ' acertos'),
+                    datasets: [{
+                        label: 'Ocorrências',
+                        data,
+                        backgroundColor: labels.map(l => {
+                            const n = parseInt(l);
+                            if (n >= 15) return 'rgba(16, 185, 129, 0.7)';
+                            if (n >= 11) return 'rgba(59, 130, 246, 0.7)';
+                            if (n >= 9) return 'rgba(245, 158, 11, 0.7)';
+                            return 'rgba(107, 114, 128, 0.5)';
+                        }),
+                        borderRadius: 6,
+                        borderWidth: 1,
+                        borderColor: 'rgba(255,255,255,0.1)'
+                    }]
+                },
+                options: { ...this.defaultOptions }
+            });
+        },
+        renderAll() {
+            this.renderFrequencyChart();
+            this.renderParImparChart();
+            this.renderHeatmapChart();
+            this.renderLineChart();
+            this.renderHistograma();
+            this.renderTendencia();
+        }
+    };
+
+    // ============================================================
+    // UI RENDERER MODULE
+    // ============================================================
+    const uiRenderer = {
+        renderEstatisticas() {
+            const freq = statisticalEngine.getFrequency();
+            const maxFreq = Math.max(...freq.slice(1));
+            const freqEl = document.getElementById('stat-frequencia');
+            if (freqEl) {
+                let html = '';
+                for (let i = 1; i <= 25; i++) {
+                    const pct = (freq[i] / maxFreq * 100).toFixed(0);
+                    html += `<div class="flex items-center gap-2"><span class="text-xs text-gray-500 w-6">${String(i).padStart(2, '0')}</span><div class="flex-1 h-4 bg-gray-800 rounded-full overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-blue-600 to-violet-600" style="width:${pct}%"></div></div><span class="text-xs text-gray-400 w-10 text-right">${freq[i]}</span></div>`;
+                }
+                freqEl.innerHTML = html;
+            }
+            const pi = statisticalEngine.getParImparDistribution();
+            const piEl = document.getElementById('stat-par-impar');
+            if (piEl) {
+                const total = Object.values(pi).reduce((s, v) => s + v, 0);
+                let html = '';
+                Object.entries(pi).sort((a, b) => b[1] - a[1]).forEach(([key, val]) => {
+                    const pct = (val / total * 100).toFixed(1);
+                    html += `<div class="flex justify-between items-center p-2 bg-gray-800/30 rounded-lg"><span class="text-sm text-gray-300">${key}</span><span class="text-sm font-semibold text-blue-400">${val} <span class="text-xs text-gray-500">(${pct}%)</span></span></div>`;
+                });
+                piEl.innerHTML = html;
+            }
+            const primos = statisticalEngine.getPrimosDistribution();
+            const primosEl = document.getElementById('stat-primos');
+            if (primosEl) {
+                const total = Object.values(primos).reduce((s, v) => s + v, 0);
+                let html = '';
+                Object.entries(primos).sort((a, b) => a[0] - b[0]).forEach(([key, val]) => {
+                    const pct = (val / total * 100).toFixed(1);
+                    html += `<div class="flex justify-between items-center p-2 bg-gray-800/30 rounded-lg"><span class="text-sm text-gray-300">${key} primos</span><span class="text-sm font-semibold text-violet-400">${val} <span class="text-xs text-gray-500">(${pct}%)</span></span></div>`;
+                });
+                primosEl.innerHTML = html;
+            }
+            const reps = statisticalEngine.getRepetitionsDistribution();
+            const repsEl = document.getElementById('stat-repeticoes');
+            if (repsEl) {
+                const total = Object.values(reps).reduce((s, v) => s + v, 0);
+                let html = '';
+                Object.entries(reps).sort((a, b) => a[0] - b[0]).forEach(([key, val]) => {
+                    const pct = (val / total * 100).toFixed(1);
+                    html += `<div class="flex justify-between items-center p-2 bg-gray-800/30 rounded-lg"><span class="text-sm text-gray-300">${key} repetidas</span><span class="text-sm font-semibold text-cyan-400">${val} <span class="text-xs text-gray-500">(${pct}%)</span></span></div>`;
+                });
+                repsEl.innerHTML = html;
+            }
+            const ml = statisticalEngine.getMostLeastFrequent();
+            const mlEl = document.getElementById('stat-mais-menos');
+            if (mlEl) {
+                let html = '<p class="text-xs text-green-400 font-semibold mb-2">🔥 Mais Sorteados</p>';
+                ml.most.slice(0, 5).forEach(d => {
+                    html += `<div class="flex justify-between items-center p-2 bg-gray-800/30 rounded-lg"><span class="dezena-ball w-8 h-8 text-xs">${String(d.dezena).padStart(2, '0')}</span><span class="text-sm text-gray-400">${d.freq} vezes</span></div>`;
+                });
+                html += '<p class="text-xs text-red-400 font-semibold mb-2 mt-4">❄️ Menos Sorteados</p>';
+                ml.least.slice(0, 5).forEach(d => {
+                    html += `<div class="flex justify-between items-center p-2 bg-gray-800/30 rounded-lg"><span class="dezena-ball w-8 h-8 text-xs">${String(d.dezena).padStart(2, '0')}</span><span class="text-sm text-gray-400">${d.freq} vezes</span></div>`;
+                });
+                mlEl.innerHTML = html;
+            }
+            const seqs = statisticalEngine.getSequencesDistribution();
+            const seqsEl = document.getElementById('stat-sequencias');
+            if (seqsEl) {
+                const total = Object.values(seqs).reduce((s, v) => s + v, 0);
+                let html = '';
+                Object.entries(seqs).sort((a, b) => a[0] - b[0]).forEach(([key, val]) => {
+                    const pct = (val / total * 100).toFixed(1);
+                    html += `<div class="flex justify-between items-center p-2 bg-gray-800/30 rounded-lg"><span class="text-sm text-gray-300">${key} sequências</span><span class="text-sm font-semibold text-amber-400">${val} <span class="text-xs text-gray-500">(${pct}%)</span></span></div>`;
+                });
+                seqsEl.innerHTML = html;
+            }
+            const matStats = statisticalEngine.getSequenceMathStats();
+            const matEl = document.getElementById('stat-sequencias-mat');
+            if (matEl) {
+                const n = state.concursos.length;
+                matEl.innerHTML = `<div class="space-y-3">
+                    <div class="p-3 bg-gray-800/30 rounded-lg"><div class="flex justify-between"><span class="text-sm text-gray-300">Fibonacci (média)</span><span class="text-sm font-semibold text-blue-400">${(matStats.stats.fibonacci / n).toFixed(2)}</span></div></div>
+                    <div class="p-3 bg-gray-800/30 rounded-lg"><div class="flex justify-between"><span class="text-sm text-gray-300">Lucas (média)</span><span class="text-sm font-semibold text-violet-400">${(matStats.stats.lucas / n).toFixed(2)}</span></div></div>
+                    <div class="p-3 bg-gray-800/30 rounded-lg"><div class="flex justify-between"><span class="text-sm text-gray-300">Perrin (média)</span><span class="text-sm font-semibold text-cyan-400">${(matStats.stats.perrin / n).toFixed(2)}</span></div></div>
+                    <div class="p-3 bg-gray-800/30 rounded-lg"><div class="flex justify-between"><span class="text-sm text-gray-300">Compostos (média)</span><span class="text-sm font-semibold text-green-400">${(matStats.stats.compostos / n).toFixed(2)}</span></div></div>
+                </div>`;
+            }
+            const compEl = document.getElementById('stat-compostos');
+            if (compEl) {
+                const dist = matStats.counts.compostos;
+                const total = Object.values(dist).reduce((s, v) => s + v, 0);
+                let html = '';
+                Object.entries(dist).sort((a, b) => a[0] - b[0]).forEach(([key, val]) => {
+                    const pct = (val / total * 100).toFixed(1);
+                    html += `<div class="flex justify-between items-center p-2 bg-gray-800/30 rounded-lg"><span class="text-sm text-gray-300">${key} compostos</span><span class="text-sm font-semibold text-amber-400">${val} <span class="text-xs text-gray-500">(${pct}%)</span></span></div>`;
+                });
+                compEl.innerHTML = html;
+            }
+            const desvioEl = document.getElementById('stat-desvio');
+            if (desvioEl) {
+                const sd = statisticalEngine.getFrequencyStdDev();
+                const freqSlice = statisticalEngine.getFrequency().slice(1);
+                desvioEl.innerHTML = `<div class="text-center p-4">
+                    <div class="text-4xl font-bold text-blue-400 mb-2">${sd.toFixed(2)}</div>
+                    <div class="text-xs text-gray-500">Desvio Padrão das Frequências</div>
+                    <div class="mt-4 grid grid-cols-3 gap-2 text-xs">
+                        <div class="bg-gray-800/30 rounded p-2"><div class="text-gray-500">Mín</div><div class="font-bold text-gray-300">${Math.min(...freqSlice)}</div></div>
+                        <div class="bg-gray-800/30 rounded p-2"><div class="text-gray-500">Média</div><div class="font-bold text-gray-300">${helpers.mean(freqSlice).toFixed(1)}</div></div>
+                        <div class="bg-gray-800/30 rounded p-2"><div class="text-gray-500">Máx</div><div class="font-bold text-gray-300">${Math.max(...freqSlice)}</div></div>
+                    </div>
+                </div>`;
+            }
+        },
+        renderUltimosConcursos() {
+            const tbody = document.getElementById('table-ultimos');
+            if (!tbody || state.concursos.length === 0) return;
+            const ultimos = state.concursos.slice(-10).reverse();
+            tbody.innerHTML = ultimos.map(c => `
+                <tr class="border-b border-dark-border/50 hover:bg-gray-800/20 transition-colors">
+                    <td class="py-3 px-4 font-semibold text-blue-400">${c.numero}</td>
+                    <td class="py-3 px-4 text-gray-400">${helpers.formatDate(c.data)}</td>
+                    <td class="py-3 px-4"><div class="flex flex-wrap gap-1">${c.dezenas.map(d => `<span class="dezena-ball w-7 h-7 text-xs">${String(d).padStart(2, '0')}</span>`).join('')}</div></td>
+                </tr>
+            `).join('');
+        },
+        renderGeneratedGames(games) {
+            const container = document.getElementById('generated-games');
+            if (!container) return;
+            if (games.length === 0) {
+                container.innerHTML = `<div class="gradient-border p-8 text-center col-span-full"><div class="text-gray-500 text-sm"><p class="text-4xl mb-4">⚠️</p><p class="font-semibold text-gray-400">Dados insuficientes para geração</p></div></div>`;
+                return;
+            }
+            const strategies = ['Frequência Ponderada', 'Equilíbrio Estatístico', 'Diversidade Espacial', 'Score Multifatorial', 'Otimização Genética', 'Padrão Probabilístico'];
+            container.innerHTML = games.map((game, idx) => {
+                const { pares, impares } = helpers.countParity(game.dezenas);
+                const primos = helpers.countPrimos(game.dezenas);
+                const reps = state.ultimoConcurso ? helpers.countRepetitions(game.dezenas, state.ultimoConcurso.dezenas) : 0;
+                const confidence = game.score > 80 ? 'Alta' : game.score > 60 ? 'Média' : 'Moderada';
+                const confColor = game.score > 80 ? 'text-green-400' : game.score > 60 ? 'text-amber-400' : 'text-gray-400';
+                return `
+                <div class="gradient-border p-5 card-hover">
+                    <div class="flex justify-between items-start mb-3">
+                        <div><span class="text-xs text-gray-500 uppercase tracking-wider">Jogo ${idx + 1}</span><h4 class="text-sm font-bold text-white">${strategies[idx] || 'Estratégia Mista'}</h4></div>
+                        <div class="text-right"><div class="text-lg font-bold text-blue-400">${game.score.toFixed(1)}</div><div class="text-xs text-gray-500">Score</div></div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 mb-4">${game.dezenas.map(d => `<span class="dezena-ball">${String(d).padStart(2, '0')}</span>`).join('')}</div>
+                    <div class="space-y-2 text-xs">
+                        <div class="flex justify-between"><span class="text-gray-500">Confiança</span><span class="${confColor} font-semibold">${confidence}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">Pares/Ímpares</span><span class="text-gray-300">${pares}P / ${impares}I</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">Primos</span><span class="text-gray-300">${primos}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">Repetições (últ.)</span><span class="text-gray-300">${reps}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500">Diversidade</span><span class="text-gray-300">${game.diversity || 'Alta'}</span></div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-dark-border"><p class="text-xs text-gray-500 italic">${game.justification || 'Otimizado por score multifatorial.'}</p></div>
+                </div>`;
+            }).join('');
+        },
+        renderSimResults(results, type) {
+            const container = document.getElementById(type === 'mc' ? 'mc-results' : 'ga-results');
+            if (!container) return;
+            if (results.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-sm text-center py-4">Nenhum resultado gerado.</p>';
+                return;
+            }
+            container.innerHTML = results.slice(0, 10).map((game, idx) => `
+                <div class="flex items-center gap-3 p-3 bg-gray-800/30 rounded-lg">
+                    <span class="text-xs text-gray-500 w-6">#${idx + 1}</span>
+                    <div class="flex flex-wrap gap-1 flex-1">${game.dezenas.map(d => `<span class="dezena-ball w-6 h-6 text-xs">${String(d).padStart(2, '0')}</span>`).join('')}</div>
+                    <span class="text-sm font-bold text-blue-400">${game.score.toFixed(1)}</span>
+                </div>
+            `).join('');
+        },
+        renderSimRanking() {
+            const container = document.getElementById('sim-ranking');
+            if (!container) return;
+            const all = [
+                ...state.simResults.monteCarlo.map(g => ({ ...g, method: 'Monte Carlo' })),
+                ...state.simResults.genetic.map(g => ({ ...g, method: 'Algoritmo Genético' }))
+            ];
+            if (all.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-sm">Execute as simulações para gerar o ranking consolidado.</p>';
+                return;
+            }
+            all.sort((a, b) => b.score - a.score);
+            const top = all.slice(0, 15);
+            container.innerHTML = `<div class="overflow-x-auto"><table class="w-full text-sm">
+                <thead><tr class="text-gray-500 uppercase text-xs border-b border-dark-border"><th class="py-2 px-3 text-left">#</th><th class="py-2 px-3 text-left">Método</th><th class="py-2 px-3 text-left">Dezenas</th><th class="py-2 px-3 text-right">Score</th></tr></thead>
+                <tbody>${top.map((g, i) => `
+                    <tr class="border-b border-dark-border/30 hover:bg-gray-800/20">
+                        <td class="py-2 px-3 text-gray-500">${i + 1}</td>
+                        <td class="py-2 px-3"><span class="text-xs px-2 py-0.5 rounded ${g.method === 'Monte Carlo' ? 'bg-blue-500/20 text-blue-400' : 'bg-violet-500/20 text-violet-400'}">${g.method}</span></td>
+                        <td class="py-2 px-3"><div class="flex flex-wrap gap-1">${g.dezenas.map(d => `<span class="text-xs bg-gray-800 px-1.5 py-0.5 rounded text-gray-300">${String(d).padStart(2, '0')}</span>`).join('')}</div></td>
+                        <td class="py-2 px-3 text-right font-bold text-blue-400">${g.score.toFixed(1)}</td>
+                    </tr>`).join('')}</tbody></table></div>`;
+        }
+    };
+
+    // ============================================================
+    // TAB CONTROLLER MODULE
+    // ============================================================
+    const tabController = {
+        init() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => this.switchTo(btn.dataset.tab));
+            });
+        },
+        switchTo(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.toggle('active', content.id === `tab-${tabId}`));
+            if (tabId === 'estatisticas' && state.concursos.length > 0) {
+                uiRenderer.renderEstatisticas();
+                chartEngine.renderHistograma();
+                chartEngine.renderTendencia();
+            }
+        }
+    };
+
+    function switchTab(tabId) { tabController.switchTo(tabId); }
+
+    // ============================================================
+    // EVENT BINDINGS MODULE
+    // ============================================================
+    const eventBindings = {
+        init() {
+            const dropZone = document.getElementById('drop-zone');
+            if (dropZone) {
+                dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+                dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+                dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dropZone.classList.remove('dragover');
+                    const file = e.dataTransfer.files[0];
+                    if (file) this.processFile(file);
+                });
+            }
+        },
+        processFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const content = e.target.result;
+                const games = parser.parseUserFile(content);
+                if (games.length === 0) {
+                    helpers.log('Nenhum jogo válido encontrado no arquivo', 'error');
+                    alert('Nenhum jogo válido encontrado. Verifique o formato do arquivo.');
+                    return;
+                }
+                this.conferirJogos(games);
+            };
+            reader.readAsText(file);
+        },
+        conferirJogos(games) {
+            if (state.concursos.length === 0) { alert('Carregue os dados históricos primeiro.'); return; }
+            const results = [];
+            const distribution = {};
+            games.forEach((game, gameIdx) => {
+                let bestHit = 0, totalHits = 0;
+                state.concursos.forEach(concurso => {
+                    const hits = game.filter(d => concurso.dezenas.includes(d)).length;
+                    totalHits += hits;
+                    if (hits > bestHit) bestHit = hits;
+                    distribution[hits] = (distribution[hits] || 0) + 1;
+                });
+                results.push({ game: gameIdx + 1, dezenas: game, bestHit, avgHits: totalHits / state.concursos.length });
+            });
+            state.conferidorData = { results, distribution, games };
+            document.getElementById('conferidor-results').style.display = 'block';
+            document.getElementById('conf-total').textContent = games.length;
+            document.getElementById('conf-melhor').textContent = Math.max(...results.map(r => r.bestHit));
+            document.getElementById('conf-media').textContent = (results.reduce((s, r) => s + r.avgHits, 0) / results.length).toFixed(1);
+            document.getElementById('conf-concursos').textContent = state.concursos.length;
+            chartEngine.renderConferidorChart(distribution);
+            const detailEl = document.getElementById('conf-detailed');
+            detailEl.innerHTML = results.map(r => `
+                <div class="p-3 bg-gray-800/30 rounded-lg">
+                    <div class="flex justify-between items-center mb-2"><span class="font-semibold text-white">Jogo ${r.game}</span><span class="text-sm ${r.bestHit >= 11 ? 'text-green-400' : 'text-gray-400'}">Melhor: ${r.bestHit} acertos</span></div>
+                    <div class="flex flex-wrap gap-1 mb-2">${r.dezenas.map(d => `<span class="dezena-ball w-6 h-6 text-xs">${String(d).padStart(2, '0')}</span>`).join('')}</div>
+                    <div class="text-xs text-gray-500">Média: ${r.avgHits.toFixed(1)} acertos/concurso</div>
+                </div>
+            `).join('');
+            helpers.log(`Conferência concluída: ${games.length} jogos × ${state.concursos.length} concursos`, 'success');
+        }
+    };
+
+    // ============================================================
+    // GLOBAL FUNCTIONS
+    // ============================================================
+    async function loadData() {
+        if (state.isLoading) return;
+        state.isLoading = true;
+        document.getElementById('btn-load').disabled = true;
+        helpers.log('Iniciando carregamento de dados...', 'info');
+        const concursos = await apiService.loadAllConcursos();
+        if (concursos.length > 0) {
+            chartEngine.renderAll();
+            uiRenderer.renderUltimosConcursos();
+            uiRenderer.renderEstatisticas();
+            cache.updateUI();
+            document.getElementById('ml-metrics').style.display = 'grid';
+        }
+        state.isLoading = false;
+        document.getElementById('btn-load').disabled = false;
+    }
+
+    function generateGames() {
+        if (state.concursos.length === 0) { alert('Carregue os dados históricos primeiro.'); return; }
+        const games = [];
+        const freq = statisticalEngine.getFrequency();
+        const total = state.concursos.length;
+        const sorted = Array.from({ length: 25 }, (_, i) => ({ d: i + 1, f: freq[i + 1] / total }));
+        sorted.sort((a, b) => b.f - a.f);
+        const g1 = sorted.slice(0, 15).map(s => s.d).sort((a, b) => a - b);
+        games.push({ dezenas: g1, score: statisticalEngine.calculateGameScore(g1), justification: 'Seleção baseada nas 15 dezenas de maior frequência histórica. Estratégia de cluster predominante.' });
+        const g2 = [];
+        for (let line = 0; line < 5; line++) {
+            const lineNums = Array.from({ length: 5 }, (_, i) => line * 5 + i + 1);
+            const shuffled = helpers.shuffle(lineNums);
+            g2.push(...shuffled.slice(0, 3));
+        }
+        games.push({ dezenas: g2.sort((a, b) => a - b), score: statisticalEngine.calculateGameScore(g2), justification: 'Distribuição equilibrada com 3 dezenas por linha. Otimização de cobertura espacial.' });
+        const pares = Array.from({ length: 25 }, (_, i) => i + 1).filter(n => n % 2 === 0);
+        const impares = Array.from({ length: 25 }, (_, i) => i + 1).filter(n => n % 2 !== 0);
+        const g3 = [...helpers.shuffle(pares).slice(0, 7), ...helpers.shuffle(impares).slice(0, 8)].sort((a, b) => a - b);
+        games.push({ dezenas: g3, score: statisticalEngine.calculateGameScore(g3), justification: 'Equilíbrio par/ímpar 7:8 baseado na distribuição modal histórica. Análise multifatorial aplicada.' });
+        const hot = sorted.slice(0, 8).map(s => s.d);
+        const cold = sorted.slice(-7).map(s => s.d);
+        const mid = sorted.slice(8, 15).map(s => s.d);
+        const g4 = [...hot.slice(0, 6), ...cold.slice(0, 4), ...mid.slice(0, 5)].sort((a, b) => a - b);
+        games.push({ dezenas: g4, score: statisticalEngine.calculateGameScore(g4), justification: 'Mix estratégico: 6 quentes + 4 frias + 5 mornas. Distribuição histórica balanceada.' });
+        let g5;
+        if (state.mlTrained) {
+            const probs = mlEngine.predict();
+            g5 = probs.slice(0, 15).map(p => p.dezena).sort((a, b) => a - b);
+            games.push({ dezenas: g5, score: statisticalEngine.calculateGameScore(g5), justification: 'Predição neural LSTM com score probabilístico. Pipeline de inteligência aplicado.' });
+        } else {
+            let best = [], bestScore = 0;
+            for (let attempt = 0; attempt < 50; attempt++) {
+                const candidate = helpers.shuffle(Array.from({ length: 25 }, (_, i) => i + 1)).slice(0, 15).sort((a, b) => a - b);
+                const s = statisticalEngine.calculateGameScore(candidate);
+                if (s > bestScore) { bestScore = s; best = candidate; }
+            }
+            g5 = best;
+            games.push({ dezenas: g5, score: statisticalEngine.calculateGameScore(g5), justification: 'Otimização estocástica com 50 iterações. Score probabilístico maximizado via busca aleatória.' });
+        }
+        const lastDraw = state.ultimoConcurso ? state.ultimoConcurso.dezenas : [];
+        const repeated = helpers.shuffle([...lastDraw]).slice(0, 9);
+        const nonRepeated = Array.from({ length: 25 }, (_, i) => i + 1).filter(d => !lastDraw.includes(d));
+        const newOnes = helpers.shuffle(nonRepeated).slice(0, 6);
+        const g6 = [...repeated, ...newOnes].sort((a, b) => a - b);
+        games.push({ dezenas: g6, score: statisticalEngine.calculateGameScore(g6), justification: `Baseado em repetições do concurso ${state.ultimoConcurso?.numero || 'anterior'}. 9 repetidas + 6 novas conforme padrão histórico.` });
+        games.forEach((g, i) => { g.diversity = i === 0 ? 'Referência' : 'Alta'; });
+        state.generatedGames = games;
+        uiRenderer.renderGeneratedGames(games);
+        helpers.log(`${games.length} jogos estratégicos gerados`, 'success');
+    }
+
+    function exportGames() {
+        if (state.generatedGames.length === 0) { alert('Gere os jogos primeiro.'); return; }
+        let content = 'PLATAFORMA QUANTITATIVA PREMIUM - LOTOFÁCIL\n';
+        content += 'Jogos Estratégicos Gerados\n';
+        content += `Data: ${new Date().toLocaleString('pt-BR')}\n`;
+        content += '='.repeat(50) + '\n\n';
+        state.generatedGames.forEach((game, idx) => {
+            content += `JOGO ${idx + 1} | Score: ${game.score.toFixed(1)}\n`;
+            content += `Dezenas: ${game.dezenas.map(d => String(d).padStart(2, '0')).join(' - ')}\n`;
+            content += `Estratégia: ${game.justification}\n\n`;
+        });
+        content += '\n' + '='.repeat(50) + '\n';
+        content += 'AVISO: Análise estatística para apoio estratégico. Sem garantia de premiação.\n';
+        const blob = new Blob([content], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `lotofacil_jogos_${Date.now()}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+        helpers.log('Jogos exportados com sucesso', 'success');
+    }
+
+    async function trainML(mode) {
+        if (state.concursos.length < 20) { alert('Dados insuficientes. Carregue os dados históricos primeiro.'); return; }
+        const epochs = mode === 'light' ? 10 : mode === 'medium' ? 50 : 200;
+        document.getElementById('ml-progress-bar').style.width = '0%';
+        await mlEngine.train(epochs);
+    }
+
+    function predictML() {
+        if (!state.mlTrained) { alert('Treine o modelo primeiro.'); return; }
+        const probs = mlEngine.predict();
+        if (!probs) return;
+        const topDezenas = probs.slice(0, 15).map(p => p.dezena).sort((a, b) => a - b);
+        const predEl = document.getElementById('ml-prediction');
+        predEl.innerHTML = `
+            <div class="mb-4">
+                <p class="text-sm text-gray-400 mb-3">Predição baseada no modelo LSTM treinado com ${state.mlHistory.loss.length} epochs:</p>
+                <div class="flex flex-wrap gap-2">${topDezenas.map(d => `<span class="dezena-ball">${String(d).padStart(2, '0')}</span>`).join('')}</div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                <div class="bg-gray-800/50 rounded-lg p-3"><div class="text-xs text-gray-500">Score Estatístico</div><div class="text-lg font-bold text-blue-400">${statisticalEngine.calculateGameScore(topDezenas).toFixed(1)}</div></div>
+                <div class="bg-gray-800/50 rounded-lg p-3"><div class="text-xs text-gray-500">Pares/Ímpares</div><div class="text-lg font-bold text-violet-400">${helpers.countParity(topDezenas).pares}P/${helpers.countParity(topDezenas).impares}I</div></div>
+                <div class="bg-gray-800/50 rounded-lg p-3"><div class="text-xs text-gray-500">Primos</div><div class="text-lg font-bold text-cyan-400">${helpers.countPrimos(topDezenas)}</div></div>
+            </div>`;
+        helpers.log('Predição ML gerada com sucesso', 'success');
+    }
+
+    async function runMonteCarlo() {
+        if (state.concursos.length === 0) { alert('Carregue os dados históricos primeiro.'); return; }
+        const iterations = parseInt(document.getElementById('mc-iterations').value) || 10000;
+        document.getElementById('mc-progress').style.display = 'block';
+        document.getElementById('mc-bar').style.width = '0%';
+        await helpers.sleep(50);
+        const results = optimizer.monteCarlo(iterations);
+        state.simResults.monteCarlo = results;
+        document.getElementById('mc-bar').style.width = '100%';
+        uiRenderer.renderSimResults(results, 'mc');
+        uiRenderer.renderSimRanking();
+        helpers.log(`Monte Carlo: ${results.length} jogos otimizados de ${iterations} iterações`, 'success');
+    }
+
+    async function runGeneticAlgorithm() {
+        if (state.concursos.length === 0) { alert('Carregue os dados históricos primeiro.'); return; }
+        const generations = parseInt(document.getElementById('ga-generations').value) || 100;
+        document.getElementById('ga-progress').style.display = 'block';
+        document.getElementById('ga-bar').style.width = '0%';
+        await helpers.sleep(50);
+        const results = optimizer.geneticAlgorithm(generations);
+        state.simResults.genetic = results;
+        document.getElementById('ga-bar').style.width = '100%';
+        uiRenderer.renderSimResults(results, 'ga');
+        uiRenderer.renderSimRanking();
+        helpers.log(`Algoritmo Genético: ${results.length} jogos após ${generations} gerações`, 'success');
+    }
+
+    function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (file) eventBindings.processFile(file);
+    }
+
+    function exportConferidor() {
+        if (!state.conferidorData) return;
+        const { results, distribution } = state.conferidorData;
+        let content = 'RELATÓRIO DE CONFERÊNCIA - LOTOFÁCIL\n';
+        content += `Data: ${new Date().toLocaleString('pt-BR')}\n`;
+        content += `Concursos Analisados: ${state.concursos.length}\n`;
+        content += '='.repeat(50) + '\n\n';
+        content += `Jogos Conferidos: ${results.length}\n`;
+        content += `Melhor Resultado: ${Math.max(...results.map(r => r.bestHit))} acertos\n`;
+        content += `Média de Desempenho: ${(results.reduce((s, r) => s + r.avgHits, 0) / results.length).toFixed(1)} acertos\n\n`;
+        content += 'DISTRIBUIÇÃO DE ACERTOS\n';
+        Object.entries(distribution).sort((a, b) => a[0] - b[0]).forEach(([hits, count]) => {
+            content += `  ${hits} acertos: ${count} ocorrências\n`;
+        });
+        content += '\nDETALHAMENTO POR JOGO\n';
+        results.forEach(r => {
+            content += `\nJogo ${r.game}: ${r.dezenas.map(d => String(d).padStart(2, '0')).join(' - ')}\n`;
+            content += `  Melhor: ${r.bestHit} acertos | Média: ${r.avgHits.toFixed(1)}\n`;
+        });
+        content += '\n' + '='.repeat(50) + '\n';
+        content += 'Plataforma Quantitativa Premium - Análise estatística sem garantia de premiação.\n';
+        const blob = new Blob([content], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `conferencia_lotofacil_${Date.now()}.txt`;
+        a.click();
+        URL.revokeObjectURL(url);
+        helpers.log('Relatório exportado com sucesso', 'success');
+    }
+
+    function clearCache() {
+        if (confirm('Deseja realmente limpar o cache local?')) {
+            cache.clear();
+            state.concursos = [];
+            state.ultimoConcurso = null;
+            document.getElementById('card-concurso').textContent = '—';
+            document.getElementById('card-data').textContent = '—';
+            document.getElementById('card-premio').textContent = '—';
+            document.getElementById('card-total').textContent = '0';
+            document.getElementById('card-status').innerHTML = '<span class="text-gray-500">Aguardando</span>';
+            helpers.log('Dados em memória limpos', 'warn');
+        }
+    }
+
+    // ============================================================
+    // INITIALIZATION
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', () => {
+        tabController.init();
+        eventBindings.init();
+        cache.updateUI();
+        const cached = cache.load();
+        if (cached && cached.length > 0) {
+            state.concursos = cached;
+            state.ultimoConcurso = cached[cached.length - 1];
+            document.getElementById('card-concurso').textContent = state.ultimoConcurso.numero;
+            document.getElementById('card-data').textContent = helpers.formatDate(state.ultimoConcurso.data);
+            document.getElementById('card-total').textContent = cached.length;
+            document.getElementById('card-status').innerHTML = '<span class="text-cyan-400">● Cache</span>';
+            chartEngine.renderAll();
+            uiRenderer.renderUltimosConcursos();
+            document.getElementById('ml-metrics').style.display = 'grid';
+            helpers.log(`Dados restaurados do cache: ${cached.length} concursos`, 'info');
+        }
+        helpers.log('Plataforma inicializada com sucesso', 'success');
+    });
+    </script>
+</body>
+</html>
